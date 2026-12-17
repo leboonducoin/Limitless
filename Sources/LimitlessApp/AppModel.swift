@@ -32,7 +32,7 @@ import UserNotifications
     private(set) var busy = false
     private(set) var indicatorBusy = false
     private(set) var canRestoreIndicator: Bool
-    private(set) var indicatorMessage: String?
+    var indicatorMessage: String?
     private(set) var extendingSession = false
     private(set) var stoppingSessions = false
     private var pendingExtensions = 0
@@ -1307,12 +1307,14 @@ import UserNotifications
         }
     }
 
-    var canChangeIndicator: Bool {
-        if #available(macOS 27.3, *) {
-            return trustedBuild && !isPreview && !indicatorBusy && !updating && !busy
-                && !quitting && !removalComplete && (!removalInProgress || canRestoreIndicator)
-        }
+    var showsIndicator: Bool {
+        if #available(macOS 27.3, *) { return true }
         return false
+    }
+
+    var canChangeIndicator: Bool {
+        showsIndicator && trustedBuild && !isPreview && !indicatorBusy && !updating && !busy
+            && !quitting && !removalComplete && (!removalInProgress || canRestoreIndicator)
     }
 
     func changeIndicator(restoring: Bool) async {
@@ -1322,10 +1324,6 @@ import UserNotifications
         defer { indicatorBusy = false }
         do {
             try await applyIndicatorChange(restoring: restoring)
-            indicatorMessage =
-                restoring
-                ? "Original settings restored. macOS may need a new login."
-                : "Settings saved. If the icon remains, sign out and back in."
         } catch CocoaError.userCancelled {
             return
         } catch {

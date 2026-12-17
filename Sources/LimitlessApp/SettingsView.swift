@@ -250,9 +250,11 @@ struct SettingsView: View {
                     }
                 }
             }
-            if model.showsSudoTouchID {
+            if model.showsSudoTouchID || model.showsIndicator {
                 Divider()
                 Text("Administration").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+            }
+            if model.showsSudoTouchID {
                 Toggle(
                     "Touch ID for sudo",
                     isOn: Binding(
@@ -309,7 +311,8 @@ struct SettingsView: View {
                     }
                 }
             }
-            if model.showsPowerControls { Divider() }
+            if model.showsIndicator { indicatorControls }
+            if model.showsPowerControls || model.showsIndicator { Divider() }
             Text("App").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
             Toggle(
                 "Launch at login",
@@ -345,9 +348,6 @@ struct SettingsView: View {
             if let message = model.updateMessage {
                 Text(message).font(.caption).foregroundStyle(.secondary)
             }
-            if #available(macOS 27.3, *) {
-                indicatorControls
-            }
             Button("Copy diagnostic") { model.copyDiagnostic() }
                 .disabled(model.isPreview)
         }
@@ -355,34 +355,43 @@ struct SettingsView: View {
     }
 
     private var indicatorControls: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Button(
-                model.canRestoreIndicator
-                    ? "Restore Protection Override icon" : "Hide Protection Override icon…"
-            ) {
-                if model.canRestoreIndicator {
-                    Task { await model.changeIndicator(restoring: true) }
-                } else {
-                    confirmingIndicator.wrappedValue = true
-                }
+        Toggle(
+            "Hide Protection Override icon",
+            isOn: Binding(
+                get: {
+                    model.indicatorBusy ? !model.canRestoreIndicator : model.canRestoreIndicator
+                },
+                set: { hide in
+                    if hide {
+                        confirmingIndicator.wrappedValue = true
+                    } else {
+                        Task { await model.changeIndicator(restoring: true) }
+                    }
+                })
+        )
+        .disabled(!model.canChangeIndicator)
+        .alert(
+            "Hide the Protection Override indicator?",
+            isPresented: confirmingIndicator.projectedValue
+        ) {
+            Button("Cancel", role: .cancel) {}
+            Button("Hide", role: .destructive) {
+                Task { await model.changeIndicator(restoring: false) }
             }
-            .disabled(!model.canChangeIndicator)
-            .alert(
-                "Hide the Protection Override indicator?",
-                isPresented: confirmingIndicator.projectedValue
-            ) {
-                Button("Cancel", role: .cancel) {}
-                Button("Hide", role: .destructive) {
-                    Task { await model.changeIndicator(restoring: false) }
-                }
-            } message: {
-                Text(
-                    "You’ll lose the menu bar warning when apps control this Mac, even after quitting Limitless. This changes two undocumented display settings for your account. App permissions stay the same. Restore the indicator here at any time."
-                )
-            }
-            Text(model.indicatorMessage ?? "Includes the Live Activity and its menu bar icon.")
-                .font(.caption).foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+        } message: {
+            Text(
+                "You’ll lose the menu bar warning when apps control this Mac, even after quitting Limitless. This changes two undocumented display settings for your account. App permissions stay the same. Restore the indicator here at any time."
+            )
+        }
+        .alert(
+            "Protection Override icon",
+            isPresented: Binding(
+                get: { model.indicatorMessage != nil },
+                set: { if !$0 { model.indicatorMessage = nil } })
+        ) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(model.indicatorMessage ?? "")
         }
     }
 

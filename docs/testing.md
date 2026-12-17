@@ -58,8 +58,9 @@ In Network, click the **iPhone hotspot** text to expand, then the chevron to col
 Repeat using the empty part of the row and Space with keyboard focus. Verify one change
 per activation, one accessible button with its expanded state, and an empty password
 field after collapsing and reopening. Use dummy text in the preview.
-On macOS 27.3 or later, verify that **Hide Protection Override icon…** is
-disabled in the preview. On earlier versions the button should be absent.
+On macOS 27.3 or later, verify that the **Hide Protection Override icon** switch
+is disabled in the preview. It belongs under **Touch ID for sudo** in Administration
+with no caption. On earlier versions it should be absent.
 
 ## Test the installed app
 
@@ -67,11 +68,11 @@ Use a real installation, not the preview. Record the app version, Mac model,
 macOS version and any steps that fail.
 
 On a consenting test account running macOS 27.3 or later, start with a visible
-Protection Override Live Activity and another Live Activity. In **Options → App**,
+Protection Override Live Activity and another Live Activity. In **Options → Administration**,
 cancel hiding and verify nothing changes. Then confirm, granting access only to
 Control Center’s Preferences folder if requested. Check that the warning and
 small icon disappear while other items and permissions remain intact. Record
-whether a new login is needed. Relaunch Limitless and restore the indicator.
+whether a new login is needed. Relaunch Limitless and turn off the switch to restore the indicator.
 Repeat with a pre-existing hidden item, an unrelated menu bar edit, a denied
 folder selection and an uninstall. Check that updates preserve the choice and
 uninstall restores only owned changes. The automated tests use isolated fixtures.

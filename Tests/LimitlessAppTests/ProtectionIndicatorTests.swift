@@ -53,7 +53,7 @@ import Testing
     f.values[.activity] = [f.agent: 0, "music": 1] as NSDictionary
     let later: [Any] = [["bundle": ["_0": "new"]], ["isAllowed": false]]
     try f.setList(list + later)
-    try f.indicator.restore()
+    try await f.indicator.restore()
     #expect(!f.hasBackup)
     #expect(f.values[.activity] == ["music": 1] as NSDictionary)
     #expect(try f.list() as NSArray == (other + later) as NSArray)
@@ -68,13 +68,13 @@ import Testing
     #expect(f.writes == [.icon])
     #expect(try f.list() as NSArray == [f.key, ["isAllowed": false, "custom": 5]] as NSArray)
     try f.setList([f.key, ["isAllowed": false, "custom": 7]])
-    try f.indicator.restore()
+    try await f.indicator.restore()
     #expect(try f.list() as NSArray == [f.key, ["isAllowed": true, "custom": 7]] as NSArray)
     #expect(f.values[.activity] == [f.agent: 0] as NSDictionary)
     f.values[.activity] = [f.agent: true] as NSDictionary
     try f.setList([f.key, ["isAllowed": false]])
     try await f.indicator.hide()
-    try f.indicator.restore()
+    try await f.indicator.restore()
     #expect(f.writes == [.icon, .icon, .activity, .activity])
     let restored = try #require((f.values[.activity] as? NSDictionary)?[f.agent] as? NSNumber)
     #expect(CFGetTypeID(restored) == CFBooleanGetTypeID() && restored.boolValue)
@@ -110,11 +110,36 @@ import Testing
     await #expect(throws: ProtectionIndicator.Failure.verification) { try await blocked.hide() }
     #expect(f.values[.activity] == nil && !f.hasBackup)
     try await f.indicator.hide()
-    #expect(throws: ProtectionIndicator.Failure.verification) { try blocked.restore() }
+    await #expect(throws: ProtectionIndicator.Failure.verification) { try await blocked.restore() }
     #expect(f.hasBackup)
-    try f.indicator.restore()
+    try await f.indicator.restore()
     #expect(!f.hasBackup)
     #expect(try f.list() as NSArray == [f.key, ["isAllowed": true]] as NSArray)
+}
+
+@MainActor @Test func indicatorWaitsForDiskWithoutRepeatingWrites() async throws {
+    let f = IndicatorFixture()
+    defer { f.cleanUp() }
+    try f.setList([f.key, ["isAllowed": true]])
+    var delayed = f.indicator
+    var pending: ProtectionIndicator.Setting?
+    delayed.write = { key, value in
+        f.writes.append(key)
+        f.values[key] = value
+        pending = key
+    }
+    delayed.read = { key in
+        if pending == key {
+            pending = nil
+            throw ProtectionIndicator.Failure.verification
+        }
+        return f.values[key]
+    }
+    try await delayed.hide()
+    #expect(f.hasBackup)
+    try await delayed.restore()
+    #expect(!f.hasBackup)
+    #expect(f.writes == [.activity, .icon, .activity, .icon])
 }
 
 @MainActor @Test func indicatorDoesNotTakeOwnershipOfAConcurrentChange() async throws {
@@ -147,7 +172,7 @@ import Testing
     try f.setList(changed)
     f.values[.activity] = [f.agent: 1] as NSDictionary
     f.writes = []
-    try f.indicator.restore()
+    try await f.indicator.restore()
     #expect(f.writes.isEmpty && !f.hasBackup)
     #expect(try f.list() as NSArray == changed as NSArray)
     #expect(f.values[.activity] == [f.agent: 1] as NSDictionary)

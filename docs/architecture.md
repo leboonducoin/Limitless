@@ -85,7 +85,8 @@ request access to the Control Center Preferences folder. No helper, private
 framework, Full Disk Access, process restart or background watcher is involved.
 
 Limitless records the previous state of each affected entry in its own preferences
-before writing. It checks the current values against disk, rejects unfamiliar data
+before writing. After each write it waits up to 15 seconds for the disk to match
+the preference cache, without repeating the write. It rejects unfamiliar data
 and attempts to roll back partial changes. A competing writer can still race a
 read and write. Restore and uninstall re-read the lists, preserve unrelated edits
 and undo only settings still matching Limitless’s changes. Updates keep the recovery

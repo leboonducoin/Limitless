@@ -19,7 +19,7 @@ import AppKit
             case .verification: "macOS did not confirm the change to menu bar settings."
             case .alreadyHidden: "Both settings are already off outside Limitless."
             case .recovery:
-                "Restoration is incomplete. Keep Limitless installed and retry Restore in Options."
+                "Restoration is incomplete. Keep Limitless installed and turn this switch off again."
             }
         }
     }
@@ -106,7 +106,7 @@ import AppKit
             guard (try? FileHandle(forReadingFrom: file)) != nil else { throw Failure.access }
         }
         if restoring {
-            try restore()
+            try await restore()
         } else {
             try await hide()
         }
@@ -115,7 +115,7 @@ import AppKit
     private func replace(
         _ setting: Setting, _ original: NSObject?, with value: NSObject?,
         saving backup: Backup? = nil
-    ) throws {
+    ) async throws {
         guard try read(setting) == original else { throw Failure.conflict }
         if let backup {
             let data = try PropertyListEncoder().encode(backup)
@@ -124,7 +124,18 @@ import AppKit
             else { throw Failure.recovery }
         }
         try write(setting, value)
-        guard try read(setting) == value else { throw Failure.verification }
+        let deadline = ContinuousClock.now.advanced(by: .seconds(15))
+        while true {
+            let observed: NSObject?
+            do {
+                observed = try read(setting)
+            } catch Failure.verification where ContinuousClock.now < deadline {
+                try await Task.sleep(for: .milliseconds(200))
+                continue
+            }
+            guard observed == value else { throw Failure.verification }
+            return
+        }
     }
 
     private func activities() throws -> [String: Any]? {
@@ -156,12 +167,12 @@ import AppKit
             if original != .unchanged {
                 var updated = records ?? [:]
                 updated[Self.agent] = 0
-                try replace(
+                try await replace(
                     .activity, records as NSDictionary?, with: updated as NSDictionary,
                     saving: Backup(activity: original, icon: .unchanged))
             }
             if icon == .absent {
-                try replace(
+                try await replace(
                     .icon, list.data, with: list.updating(true),
                     saving: Backup(activity: original, icon: .inserting))
                 try await Task.sleep(for: .milliseconds(300))
@@ -169,19 +180,19 @@ import AppKit
                 guard list.allowed == true else { throw Failure.conflict }
             }
             if icon != .unchanged {
-                try replace(
+                try await replace(
                     .icon, list.data, with: list.updating(false),
                     saving: Backup(activity: original, icon: icon))
             }
         } catch {
             if preferences.object(forKey: Self.backupKey) != nil {
-                do { try restore() } catch { throw Failure.recovery }
+                do { try await restore() } catch { throw Failure.recovery }
             }
             throw error
         }
     }
 
-    func restore() throws {
+    func restore() async throws {
         guard let data = preferences.data(forKey: Self.backupKey),
             let backup = try? PropertyListDecoder().decode(Backup.self, from: data)
         else { throw Failure.recovery }
@@ -196,20 +207,26 @@ import AppKit
             case .absentKey, .absentAgent: updated.removeValue(forKey: Self.agent)
             case .unchanged: break
             }
-            try replace(
+            try await replace(
                 .activity, records as NSDictionary,
                 with: updated.isEmpty && backup.activity == .absentKey
                     ? nil : updated as NSDictionary)
         }
         if backup.icon != .unchanged {
-            let list = try IconList(read(.icon))
-            if backup.icon == .inserting {
-                if list.allowed == true && list.isCreatedEntry {
-                    try replace(.icon, list.data, with: list.updating(nil))
+            var list = try IconList(read(.icon))
+            var remove = backup.icon == .inserting
+            if !remove, list.allowed == false {
+                remove = backup.icon == .absent && list.isCreatedEntry
+                try await replace(
+                    .icon, list.data, with: list.updating(true),
+                    saving: remove ? Backup(activity: .unchanged, icon: .inserting) : nil)
+                if remove {
+                    try await Task.sleep(for: .milliseconds(300))
+                    list = try IconList(read(.icon))
                 }
-            } else if list.allowed == false {
-                let remove = backup.icon == .absent && list.isCreatedEntry
-                try replace(.icon, list.data, with: list.updating(remove ? nil : true))
+            }
+            if remove, list.allowed == true, list.isCreatedEntry {
+                try await replace(.icon, list.data, with: list.updating(nil))
             }
         }
         preferences.removeObject(forKey: Self.backupKey)
