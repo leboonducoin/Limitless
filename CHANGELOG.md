@@ -1,6 +1,11 @@
 # Changelog
 
-## 1.2.0 — Unreleased
+## 1.2.1 — 2026-12-17
+
+- On macOS 27.3 or later, use **Options → Administration → Hide Protection Override icon** to hide the System & App Protection Override Live Activity and its smaller menu bar icon. This hides the warning when apps control your Mac. App permissions and other Live Activities stay unchanged. Turn the switch off to restore the previous setting.
+- Click anywhere on the **iPhone hotspot** row, including its label, to expand or collapse the settings.
+
+## 1.2.0 — 2026-11-21
 
 Upgrading from 1.1 or earlier requires a manual download. If you use Limitless
 with a terminal or AI agent, follow the

@@ -17,7 +17,7 @@ Original soundtrack: [MP3 & WAV](assets/music/)
 
 ## Install
 
-**Intel & Apple Silicon · macOS 14 or later**
+**[Limitless 1.2.1](CHANGELOG.md) · Intel & Apple Silicon · macOS 14 or later**
 
 [GitHub Releases](https://github.com/leboonducoin/Limitless/releases) is the only
 download location.
@@ -42,6 +42,16 @@ Command-click the menu-bar icon to start your favorite duration or add 15 minute
 to your running timer. The menu bar shows remaining time by default, with options
 for the end time or the icon alone. Open **Options** for display
 sleep, notifications, audio muting, iPhone hotspot fallback and agent setup.
+Click anywhere on the **iPhone hotspot** row to expand or collapse its settings.
+
+On macOS 27.3 or later, **Options → Administration → Hide Protection Override icon**
+asks macOS to hide the System & App Protection Override Live Activity and its
+smaller menu bar icon. **You lose the warning when apps control your Mac.**
+Permissions and other Live Activities stay unchanged. If prompted, allow access
+to the Control Center **Preferences** folder. Turn the switch off to restore your
+previous setting. Changes can take a few seconds. These [undocumented
+settings](docs/architecture.md#protection-override-indicator) may stop working
+after a macOS update.
 
 Concurrent eligible requests share one protection session. Each keeps its
 own limits. Stop ends the shared session.

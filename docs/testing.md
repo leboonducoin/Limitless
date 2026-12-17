@@ -54,10 +54,28 @@ minute-only display shows `00h` above the minutes with its orange mark. Check th
 when Automatic updates changes or an Update button appears. Keyboard input must follow the Mac's
 layout and locale.
 
+In Network, click the **iPhone hotspot** text to expand, then the chevron to collapse.
+Repeat using the empty part of the row and Space with keyboard focus. Verify one change
+per activation, one accessible button with its expanded state, and an empty password
+field after collapsing and reopening. Use dummy text in the preview.
+On macOS 27.3 or later, verify that the **Hide Protection Override icon** switch
+is disabled in the preview. It belongs under **Touch ID for sudo** in Administration
+with no caption. On earlier versions it should be absent.
+
 ## Test the installed app
 
 Use a real installation, not the preview. Record the app version, Mac model,
 macOS version and any steps that fail.
+
+On a consenting test account running macOS 27.3 or later, start with a visible
+Protection Override Live Activity and another Live Activity. In **Options → Administration**,
+cancel hiding and verify nothing changes. Then confirm, granting access only to
+Control Center’s Preferences folder if requested. Check that the warning and
+small icon disappear while other items and permissions remain intact. Record
+whether a new login is needed. Relaunch Limitless and turn off the switch to restore the indicator.
+Repeat with a pre-existing hidden item, an unrelated menu bar edit, a denied
+folder selection and an uninstall. Check that updates preserve the choice and
+uninstall restores only owned changes. The automated tests use isolated fixtures.
 
 - Enable the helper and keep Limitless open through approval. Verify launch at
   login turns on. Turn it off, reopen the app, and verify it stays off. Login
@@ -148,6 +166,15 @@ Both [CI](https://github.com/leboonducoin/Limitless/actions/workflows/ci.yml) an
 must pass for the final commit. They cover tests, sanitizers, CodeQL, workflow
 linting and secret scanning. Security also runs every Monday and Friday at 07:29 UTC.
 Pull requests also check dependencies.
+
+Every pull request runs CodeQL for Swift and Actions. After a merge to `main`,
+the Security workflow checks GitHub's records for a successful Security run on
+the merged PR. It reuses both clean analyses only if the scanned commit and
+the merge have identical Git trees and the same two parents in the same order.
+The run summary identifies the PR, scanned commit and original workflow run.
+Missing or inconsistent records, direct pushes, manual runs and scheduled scans
+require fresh analyses. All other release checks still run on the final commit.
+
 Both GitHub-hosted macOS 15 jobs run the shipped CLI and verify the macOS 14.0
 deployment target in both slices. The Intel job also runs the full checks.
 GitHub retired its macOS 14 runner. Before release, execute the shipped CLI and

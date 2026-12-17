@@ -63,8 +63,65 @@ jobs:
           fail-on-severity: low
           comment-summary-in-pr: never
 
+  analysis:
+    name: Check for matching CodeQL results
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read # Check the PR Security run and its timestamps.
+      contents: read
+      pull-requests: read # Identify the merged PR and its base and head.
+      security-events: read # Read the Swift and Actions analyses for the PR merge ref.
+    outputs:
+      reuse: ${{ steps.match.outputs.reuse }}
+    steps:
+      - name: Verify the merged tree and both successful PR analyses
+        id: match
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && !github.event.forced
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ github.event.before }}
+        run: |
+          cd "$RUNNER_TEMP"
+          api="repos/$GITHUB_REPOSITORY"
+          gh api "$api/git/commits/$GITHUB_SHA" > merge.json || exit 0
+          head=$(jq -er 'select(.sha == env.GITHUB_SHA and (.parents | length) == 2 and .parents[0].sha == env.BASE) | .parents[1].sha' merge.json) || exit 0
+          [[ "$head" =~ ^[0-9a-f]{40}$ ]] || exit 0
+          gh api "$api/commits/$GITHUB_SHA/pulls" > pulls.json || exit 0
+          pr=$(jq -er --arg head "$head" '
+            [.[] | select(.merged_at and .merge_commit_sha == env.GITHUB_SHA
+              and .base.repo.full_name == env.GITHUB_REPOSITORY and .base.ref == "main" and .base.sha == env.BASE
+              and .head.repo.full_name == env.GITHUB_REPOSITORY and .head.sha == $head)]
+            | select(length == 1) | .[0].number' pulls.json) || exit 0
+          [[ "$pr" =~ ^[1-9][0-9]*$ ]] || exit 0
+          gh api "$api/actions/workflows/security.yml/runs?event=pull_request&head_sha=$head&per_page=1" > runs.json || exit 0
+          gh api "$api/code-scanning/analyses?ref=refs%2Fpull%2F$pr%2Fmerge" > analyses.json || exit 0
+          scanned=$(jq -er --arg head "$head" --arg ref "refs/pull/$pr/merge" --slurpfile runs runs.json '
+            $runs[0].workflow_runs[0] as $run
+            | select($run.event == "pull_request" and $run.head_sha == $head and $run.conclusion == "success"
+              and $run.head_repository.full_name == env.GITHUB_REPOSITORY and $run.path == ".github/workflows/security.yml")
+            | [.[] | select(.ref == $ref and .tool.name == "CodeQL" and .analysis_key == ".github/workflows/security.yml:codeql"
+              and .created_at >= $run.run_started_at and .created_at <= $run.updated_at)]
+            | select((map(.category) | sort) == ["/language:actions", "/language:swift"]
+              and all(.error == "" and .warning == "" and .rules_count > 0 and .results_count == 0))
+            | map(.commit_sha) | unique | select(length == 1) | .[0]' analyses.json) || exit 0
+          [[ "$scanned" =~ ^[0-9a-f]{40}$ ]] || exit 0
+          gh api "$api/git/commits/$scanned" > scanned.json || exit 0
+          jq -e --arg scanned "$scanned" --slurpfile merge merge.json '
+            .sha == $scanned and (.tree.sha | test("^[0-9a-f]{40}$"))
+            and .tree.sha == $merge[0].tree.sha
+            and [.parents[].sha] == [$merge[0].parents[].sha]' scanned.json || exit 0
+          echo "Reusing Swift and Actions results from PR #$pr, commit $scanned, run $(jq -r '.workflow_runs[0].id' runs.json)." >> "$GITHUB_STEP_SUMMARY"
+          echo "reuse=true" >> "$GITHUB_OUTPUT"
+      - name: Require fresh Swift and Actions analyses
+        if: steps.match.outputs.reuse != 'true'
+        run: echo "Running CodeQL for this revision." >> "$GITHUB_STEP_SUMMARY"
+
   codeql:
     name: CodeQL / ${{ matrix.language }}
+    needs: analysis
+    if: needs.analysis.outputs.reuse != 'true'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     permissions:
@@ -101,7 +158,7 @@ jobs:
         run: |
           swiftc Tools/ProjectTool.swift -o "$RUNNER_TEMP/limitless-project-tool"
           swiftc Sources/LimitlessApp/BrandArt.swift Tools/ExportIcon.swift -o "$RUNNER_TEMP/limitless-export-icon"
-          swiftc -DDEBUG -swift-version 6 -parse-as-library -whole-module-optimization -I "$(swift build --show-bin-path)/Modules" -c Sources/LimitlessApp/AppModel.swift Sources/LimitlessApp/BrandArt.swift Sources/LimitlessApp/EnvironmentActions.swift Sources/LimitlessApp/MenuPanel.swift Sources/LimitlessApp/Presentation.swift Sources/LimitlessApp/SettingsView.swift Tools/ExportPreview.swift -o "$RUNNER_TEMP/limitless-export-preview.o"
+          swiftc -DDEBUG -swift-version 6 -parse-as-library -whole-module-optimization -I "$(swift build --show-bin-path)/Modules" -c Sources/LimitlessApp/AppModel.swift Sources/LimitlessApp/BrandArt.swift Sources/LimitlessApp/EnvironmentActions.swift Sources/LimitlessApp/MenuPanel.swift Sources/LimitlessApp/Presentation.swift Sources/LimitlessApp/ProtectionIndicator.swift Sources/LimitlessApp/SettingsView.swift Tools/ExportPreview.swift -o "$RUNNER_TEMP/limitless-export-preview.o"
           swiftc -swift-version 6 -parse-as-library Sources/LimitlessSystem/SignedConnection.swift Tests/SignedXPC/Probe.swift -o "$RUNNER_TEMP/limitless-xpc-probe"
           swiftc -swift-version 6 Tests/SignedXPC/Run.swift -o "$RUNNER_TEMP/limitless-xpc-test-runner"
           swiftc -swift-version 6 Tests/SignedUpdate/Run.swift -o "$RUNNER_TEMP/limitless-update-test-runner"
@@ -123,7 +180,7 @@ jobs:
   gate:
     name: Security gate
     if: always()
-    needs: [workflows, secrets, dependencies, codeql]
+    needs: [workflows, secrets, dependencies, analysis, codeql]
     runs-on: ubuntu-24.04
     timeout-minutes: 1
     steps:
@@ -131,7 +188,10 @@ jobs:
         env:
           PASSED: >-
             ${{ needs.workflows.result == 'success' && needs.secrets.result == 'success'
-            && needs.codeql.result == 'success'
+            && needs.analysis.result == 'success'
+            && (needs.codeql.result == 'success'
+            || (github.event_name == 'push' && github.ref == 'refs/heads/main'
+            && needs.analysis.outputs.reuse == 'true' && needs.codeql.result == 'skipped'))
             && ((github.event_name == 'pull_request' && needs.dependencies.result == 'success')
             || (github.event_name != 'pull_request' && needs.dependencies.result == 'skipped')) }}
         run: test "$PASSED" = true

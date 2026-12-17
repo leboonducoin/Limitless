@@ -934,6 +934,7 @@ do {
                     "Sources/LimitlessApp/EnvironmentActions.swift",
                     "Sources/LimitlessApp/MenuPanel.swift",
                     "Sources/LimitlessApp/Presentation.swift",
+                    "Sources/LimitlessApp/ProtectionIndicator.swift",
                     "Sources/LimitlessApp/SettingsView.swift", "Tools/ExportPreview.swift",
                 ] + objects + ["-o", executable])
             _ = try run(executable, [output.appendingPathComponent("menu-preview.png").path])

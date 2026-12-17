@@ -13,6 +13,9 @@ how to verify them.
 - Stop all protection at critical thermal load. Read battery and thermal state independently.
 - Distinguish a closed lid with and without an external display. Closed-lid and display-sleep audio muting are independent opt-ins with restoration of the owned output.
 - Optional iPhone hotspot fallback uses an exact protected network, with credentials in Keychain.
+- On macOS 27.3+, allow an explicit, reversible choice to hide the Protection Override
+  Live Activity and fallback menu bar icon for this account. Keep app permissions,
+  other Live Activities and unrelated menu bar items intact.
 - A Command-click starts the configured favorite when idle or only AI tasks are active,
   and extends the app's current timer by 15 minutes.
   The menu bar offers remaining time by default, end time, and icon only at the same width.

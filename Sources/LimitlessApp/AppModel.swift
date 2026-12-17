@@ -30,6 +30,9 @@ import UserNotifications
 
     private(set) var status: ServiceStatus?
     private(set) var busy = false
+    private(set) var indicatorBusy = false
+    private(set) var canRestoreIndicator: Bool
+    var indicatorMessage: String?
     private(set) var extendingSession = false
     private(set) var stoppingSessions = false
     private var pendingExtensions = 0
@@ -170,6 +173,7 @@ import UserNotifications
         updateHelperRecoveryPending: Bool = false
     ) {
         self.preferences = preferences
+        canRestoreIndicator = preferences.object(forKey: ProtectionIndicator.backupKey) != nil
         self.helper = helper
         self.buildTrust = buildTrust
         let savedFavorite = preferences.integer(forKey: "favoriteMinutes")
@@ -414,7 +418,8 @@ import UserNotifications
             && (status.sleep.phase == .inactive || status.sleep.phase == .blocked)
     }
     func canInstallAvailableUpdate(manual: Bool = false) -> Bool {
-        !busy && !sudoTouchIDBusy && !updating && readyToUpdate && !needsManualUpdate
+        !busy && !sudoTouchIDBusy && !indicatorBusy && !updating && readyToUpdate
+            && !needsManualUpdate
             && updateSchedule.canBeginDownload(manual: manual)
     }
     var needsManualUpdate: Bool {
@@ -578,6 +583,7 @@ import UserNotifications
 
     func installUpdate(manual: Bool = false) async {
         guard trustedBuild, !isPreview, !quitting, !updating, !busy, !sudoTouchIDBusy,
+            !indicatorBusy,
             let availableUpdate
         else { return }
         guard !needsManualUpdate else {
@@ -1301,8 +1307,39 @@ import UserNotifications
         }
     }
 
+    var showsIndicator: Bool {
+        if #available(macOS 27.3, *) { return true }
+        return false
+    }
+
+    var canChangeIndicator: Bool {
+        showsIndicator && trustedBuild && !isPreview && !indicatorBusy && !updating && !busy
+            && !quitting && !removalComplete && (!removalInProgress || canRestoreIndicator)
+    }
+
+    func changeIndicator(restoring: Bool) async {
+        guard canChangeIndicator, restoring == canRestoreIndicator else { return }
+        indicatorBusy = true
+        indicatorMessage = nil
+        defer { indicatorBusy = false }
+        do {
+            try await applyIndicatorChange(restoring: restoring)
+        } catch CocoaError.userCancelled {
+            return
+        } catch {
+            indicatorMessage = error.localizedDescription
+        }
+    }
+
+    private func applyIndicatorChange(restoring: Bool) async throws {
+        defer {
+            canRestoreIndicator = preferences.object(forKey: ProtectionIndicator.backupKey) != nil
+        }
+        try await ProtectionIndicator(preferences: preferences).apply(restoring: restoring)
+    }
+
     func removeIntegration(forUpdate: Bool = false) async -> Bool {
-        guard trustedBuild, !isPreview, !busy, !sudoTouchIDBusy, let helper else {
+        guard trustedBuild, !isPreview, !busy, !sudoTouchIDBusy, !indicatorBusy, let helper else {
             message = "Removal requires a correctly signed Limitless installation."
             return false
         }
@@ -1326,7 +1363,7 @@ import UserNotifications
     private func removeAuthorizedIntegration(
         helper: any HelperInstallation, forUpdate: Bool, authorization: Data?
     ) async -> Bool {
-        guard !busy, !sudoTouchIDBusy else { return false }
+        guard !busy, !sudoTouchIDBusy, !indicatorBusy else { return false }
         quitting = true
         updateEnvironment()
         busy = true
@@ -1364,6 +1401,17 @@ import UserNotifications
                     quitting = false
                     message = audioMessage
                     return false
+                }
+                if preferences.object(forKey: ProtectionIndicator.backupKey) != nil {
+                    removalStep = "Restoring the Protection Override indicator…"
+                    do {
+                        try await applyIndicatorChange(restoring: true)
+                    } catch {
+                        quitting = false
+                        message =
+                            "Could not restore the Protection Override indicator. Keep Limitless installed and retry. \(error.localizedDescription)"
+                        return false
+                    }
                 }
                 if !(await removeHotspotConfiguration()) {
                     quitting = false
@@ -1481,7 +1529,9 @@ import UserNotifications
         quitting = true
         updateEnvironment()
         if !removalComplete { updateInstallation?.cancel() }
-        while busy || refreshing || updating { try? await Task.sleep(for: .milliseconds(50)) }
+        while busy || refreshing || updating || indicatorBusy {
+            try? await Task.sleep(for: .milliseconds(50))
+        }
         if ownSession != nil { await stopManual() }
         let unresolved =
             (status?.sleep.ownsGlobalHold == true)

@@ -10,6 +10,7 @@ struct SettingsView: View {
     private var hotspotPassword = SwiftUI.State<String>(wrappedValue: "")
     private var hotspotExpanded = SwiftUI.State<Bool>(wrappedValue: false)
     private var confirmingCLIMigration = SwiftUI.State<Bool>(wrappedValue: false)
+    private var confirmingIndicator = SwiftUI.State<Bool>(wrappedValue: false)
     @FocusState private var batteryFocused: Bool
 
     private static let batteryFormatter: NumberFormatter = {
@@ -140,7 +141,26 @@ struct SettingsView: View {
                 }
                 Divider()
                 Text("Network").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-                DisclosureGroup("iPhone hotspot", isExpanded: hotspotExpanded.projectedValue) {
+                Button {
+                    hotspotExpanded.wrappedValue.toggle()
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(
+                            systemName: hotspotExpanded.wrappedValue
+                                ? "chevron.down" : "chevron.right"
+                        )
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 12)
+                        .accessibilityHidden(true)
+                        Text("iPhone hotspot")
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 22, alignment: .leading)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityValue(hotspotExpanded.wrappedValue ? "Expanded" : "Collapsed")
+                if hotspotExpanded.wrappedValue {
                     VStack(alignment: .leading, spacing: 8) {
                         Toggle(
                             "Join if the network drops",
@@ -182,7 +202,6 @@ struct SettingsView: View {
                                 .disabled(model.isPreview || model.hotspotChanging)
                         }
                     }
-                    .padding(.top, 6)
                     .onDisappear { hotspotPassword.wrappedValue = "" }
                 }
                 Divider()
@@ -231,9 +250,11 @@ struct SettingsView: View {
                     }
                 }
             }
-            if model.showsSudoTouchID {
+            if model.showsSudoTouchID || model.showsIndicator {
                 Divider()
                 Text("Administration").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+            }
+            if model.showsSudoTouchID {
                 Toggle(
                     "Touch ID for sudo",
                     isOn: Binding(
@@ -290,7 +311,8 @@ struct SettingsView: View {
                     }
                 }
             }
-            if model.showsPowerControls { Divider() }
+            if model.showsIndicator { indicatorControls }
+            if model.showsPowerControls || model.showsIndicator { Divider() }
             Text("App").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
             Toggle(
                 "Launch at login",
@@ -330,6 +352,47 @@ struct SettingsView: View {
                 .disabled(model.isPreview)
         }
         .font(.callout).toggleStyle(.switch).controlSize(.small)
+    }
+
+    private var indicatorControls: some View {
+        Toggle(
+            "Hide Protection Override icon",
+            isOn: Binding(
+                get: {
+                    model.indicatorBusy ? !model.canRestoreIndicator : model.canRestoreIndicator
+                },
+                set: { hide in
+                    if hide {
+                        confirmingIndicator.wrappedValue = true
+                    } else {
+                        Task { await model.changeIndicator(restoring: true) }
+                    }
+                })
+        )
+        .disabled(!model.canChangeIndicator)
+        .alert(
+            "Hide the Protection Override indicator?",
+            isPresented: confirmingIndicator.projectedValue
+        ) {
+            Button("Cancel", role: .cancel) {}
+            Button("Hide", role: .destructive) {
+                Task { await model.changeIndicator(restoring: false) }
+            }
+        } message: {
+            Text(
+                "You’ll lose the menu bar warning when apps control this Mac, even after quitting Limitless. This changes two undocumented display settings for your account. App permissions stay the same. Restore the indicator here at any time."
+            )
+        }
+        .alert(
+            "Protection Override icon",
+            isPresented: Binding(
+                get: { model.indicatorMessage != nil },
+                set: { if !$0 { model.indicatorMessage = nil } })
+        ) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(model.indicatorMessage ?? "")
+        }
     }
 
     private func applyBatteryInput() {

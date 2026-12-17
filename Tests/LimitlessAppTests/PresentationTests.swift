@@ -421,6 +421,10 @@ private func status(
         await model.setSudoTouchID(false)
         await model.registerHelper()
         await model.setLaunchAtLogin(true)
+        #expect(!model.canChangeIndicator)
+        await model.changeIndicator(restoring: false)
+        await model.changeIndicator(restoring: true)
+        #expect(model.indicatorMessage == nil)
         model.draft.batteryFloor = 42
         model.policyEdited()
         _ = await model.checkForUpdates()
