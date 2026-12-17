@@ -27,6 +27,9 @@ separate preferences window. Content sets the height; long lists scroll.
   and the panel opens without a transition.
 - No selected control on opening; Tab keeps its native focus indicator.
 - Copy diagnostic is last in the App settings.
+- On macOS 27.3+, App offers **Hide Protection Override icon…**. Confirm that the
+  user understands the lost warning before changing visibility. Offer **Restore**
+  while Limitless has a recovery record. The control is disabled in previews.
 - Opaque backgrounds for Reduce Transparency/increased contrast.
 - Text and symbols accompany color. Controls have accessibility labels.
 

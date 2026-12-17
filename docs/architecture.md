@@ -70,6 +70,31 @@ tools can still change the global flag. Only a manual session can defer an ordin
 restart or shutdown. A pending audio restore stays recorded through restart. Forced
 restarts remain outside the app's control.
 
+## Protection Override indicator
+
+On macOS 27.3 and later the signed menu app can change the display of System
+& App Protection Override for the current account. The user must confirm that
+this hides the warning for **all** apps using that permission. The change lasts
+after quit. It does not grant, revoke or monitor app access.
+
+The app uses CFPreferences for two undocumented display settings. It edits only
+the entry for `com.apple.accessibility.AXVisualSupportAgent` in the Live Activities
+authorization dictionary and Control Center’s menu bar list. If the icon has no
+entry yet, the app registers it as allowed before switching it off. macOS may
+request access to the Control Center Preferences folder. No helper, private
+framework, Full Disk Access, process restart or background watcher is involved.
+
+Limitless records the previous state of each affected entry in its own preferences
+before writing. It checks the current values against disk, rejects unfamiliar data
+and attempts to roll back partial changes. A competing writer can still race a
+read and write. Restore and uninstall re-read the lists, preserve unrelated edits
+and undo only settings still matching Limitless’s changes. Updates keep the recovery
+record. Failed recovery can be retried before uninstall completes.
+
+The app verifies saved preferences. Only visual inspection can confirm what the
+menu bar displays. Signing out and back in may be necessary. macOS can ignore or
+reset these settings, in which case Limitless leaves them alone.
+
 ## Trust and files
 
 App and CLI use separate XPC endpoints. Both sides verify the exact executable ID

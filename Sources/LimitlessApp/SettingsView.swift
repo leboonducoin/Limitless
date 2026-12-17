@@ -10,6 +10,7 @@ struct SettingsView: View {
     private var hotspotPassword = SwiftUI.State<String>(wrappedValue: "")
     private var hotspotExpanded = SwiftUI.State<Bool>(wrappedValue: false)
     private var confirmingCLIMigration = SwiftUI.State<Bool>(wrappedValue: false)
+    private var confirmingIndicator = SwiftUI.State<Bool>(wrappedValue: false)
     @FocusState private var batteryFocused: Bool
 
     private static let batteryFormatter: NumberFormatter = {
@@ -344,10 +345,45 @@ struct SettingsView: View {
             if let message = model.updateMessage {
                 Text(message).font(.caption).foregroundStyle(.secondary)
             }
+            if #available(macOS 27.3, *) {
+                indicatorControls
+            }
             Button("Copy diagnostic") { model.copyDiagnostic() }
                 .disabled(model.isPreview)
         }
         .font(.callout).toggleStyle(.switch).controlSize(.small)
+    }
+
+    private var indicatorControls: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Button(
+                model.canRestoreIndicator
+                    ? "Restore Protection Override icon" : "Hide Protection Override icon…"
+            ) {
+                if model.canRestoreIndicator {
+                    Task { await model.changeIndicator(restoring: true) }
+                } else {
+                    confirmingIndicator.wrappedValue = true
+                }
+            }
+            .disabled(!model.canChangeIndicator)
+            .alert(
+                "Hide the Protection Override indicator?",
+                isPresented: confirmingIndicator.projectedValue
+            ) {
+                Button("Cancel", role: .cancel) {}
+                Button("Hide", role: .destructive) {
+                    Task { await model.changeIndicator(restoring: false) }
+                }
+            } message: {
+                Text(
+                    "You’ll lose the menu bar warning when apps control this Mac, even after quitting Limitless. This changes two undocumented display settings for your account. App permissions stay the same. Restore the indicator here at any time."
+                )
+            }
+            Text(model.indicatorMessage ?? "Includes the Live Activity and its menu bar icon.")
+                .font(.caption).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 
     private func applyBatteryInput() {

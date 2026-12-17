@@ -43,6 +43,14 @@ to your running timer. The menu bar shows remaining time by default, with option
 for the end time or the icon alone. Open **Options** for display
 sleep, notifications, audio muting, iPhone hotspot fallback and agent setup.
 
+On macOS 27.3 or later, **Options → App → Hide Protection Override icon…**
+asks macOS to hide the System & App Protection Override Live Activity and its
+smaller menu bar icon. **You lose the warning when apps control your Mac.**
+Permissions and other Live Activities stay unchanged. Choose **Restore Protection
+Override icon** in the same place to undo the change. These [undocumented
+settings](docs/architecture.md#protection-override-indicator) may stop working
+after a macOS update.
+
 Concurrent eligible requests share one protection session. Each keeps its
 own limits. Stop ends the shared session.
 

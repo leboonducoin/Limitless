@@ -390,7 +390,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSM
             return model.trustedBuild && !model.isPreview && !model.updating
         }
         return menuItem.action != #selector(uninstall)
-            || (!model.updating && !model.sudoTouchIDBusy)
+            || (!model.updating && !model.sudoTouchIDBusy && !model.indicatorBusy)
     }
 
     @objc private func checkForUpdates() {
