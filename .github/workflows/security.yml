@@ -96,13 +96,20 @@ jobs:
             | select(length == 1) | .[0].number' pulls.json) || exit 0
           [[ "$pr" =~ ^[1-9][0-9]*$ ]] || exit 0
           gh api "$api/actions/workflows/security.yml/runs?event=pull_request&head_sha=$head&per_page=1" > runs.json || exit 0
+          run=$(jq -er '.workflow_runs[0].id | numbers' runs.json) || exit 0
+          gh api "$api/actions/runs/$run/jobs?filter=latest" > jobs.json || exit 0
           gh api "$api/code-scanning/analyses?ref=refs%2Fpull%2F$pr%2Fmerge" > analyses.json || exit 0
-          scanned=$(jq -er --arg head "$head" --arg ref "refs/pull/$pr/merge" --slurpfile runs runs.json '
+          scanned=$(jq -er --arg head "$head" --arg ref "refs/pull/$pr/merge" --slurpfile runs runs.json --slurpfile jobs jobs.json '
             $runs[0].workflow_runs[0] as $run
             | select($run.event == "pull_request" and $run.head_sha == $head and $run.conclusion == "success"
               and $run.head_repository.full_name == env.GITHUB_REPOSITORY and $run.path == ".github/workflows/security.yml")
-            | [.[] | select(.ref == $ref and .tool.name == "CodeQL" and .analysis_key == ".github/workflows/security.yml:codeql"
-              and .created_at >= $run.run_started_at and .created_at <= $run.updated_at)]
+            | [.[] | select(.ref == $ref and .tool.name == "CodeQL" and .analysis_key == ".github/workflows/security.yml:codeql")
+              | . as $report
+              | select(any($jobs[0].jobs[];
+                .run_id == $run.id and .head_sha == $head and .conclusion == "success"
+                and .name == ("CodeQL / " + ($report.category | ltrimstr("/language:")))
+                and .started_at and .completed_at and .started_at >= $run.run_started_at
+                and .started_at <= $report.created_at and $report.created_at <= .completed_at))]
             | select((map(.category) | sort) == ["/language:actions", "/language:swift"]
               and all(.error == "" and .warning == "" and .rules_count > 0 and .results_count == 0))
             | map(.commit_sha) | unique | select(length == 1) | .[0]' analyses.json) || exit 0
@@ -112,7 +119,7 @@ jobs:
             .sha == $scanned and (.tree.sha | test("^[0-9a-f]{40}$"))
             and .tree.sha == $merge[0].tree.sha
             and [.parents[].sha] == [$merge[0].parents[].sha]' scanned.json || exit 0
-          echo "Reusing Swift and Actions results from PR #$pr, commit $scanned, run $(jq -r '.workflow_runs[0].id' runs.json)." >> "$GITHUB_STEP_SUMMARY"
+          echo "Reusing Swift and Actions results from PR #$pr, commit $scanned, run $run." >> "$GITHUB_STEP_SUMMARY"
           echo "reuse=true" >> "$GITHUB_OUTPUT"
       - name: Require fresh Swift and Actions analyses
         if: steps.match.outputs.reuse != 'true'
