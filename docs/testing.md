@@ -166,6 +166,15 @@ Both [CI](https://github.com/leboonducoin/Limitless/actions/workflows/ci.yml) an
 must pass for the final commit. They cover tests, sanitizers, CodeQL, workflow
 linting and secret scanning. Security also runs every Monday and Friday at 07:29 UTC.
 Pull requests also check dependencies.
+
+Every pull request runs CodeQL for Swift and Actions. After a merge to `main`,
+the Security workflow checks GitHub's records for a successful Security run on
+the merged PR. It reuses both clean analyses only if the scanned commit and
+the merge have identical Git trees and the same two parents in the same order.
+The run summary identifies the PR, scanned commit and original workflow run.
+Missing or inconsistent records, direct pushes, manual runs and scheduled scans
+require fresh analyses. All other release checks still run on the final commit.
+
 Both GitHub-hosted macOS 15 jobs run the shipped CLI and verify the macOS 14.0
 deployment target in both slices. The Intel job also runs the full checks.
 GitHub retired its macOS 14 runner. Before release, execute the shipped CLI and
