@@ -169,7 +169,9 @@ Pull requests also check dependencies.
 
 Every pull request runs CodeQL for Swift and Actions. After a merge to `main`,
 the Security workflow checks GitHub's records for a successful Security run on
-the merged PR. It reuses both clean analyses only if the scanned commit and
+the merged PR. Each report must fall within its own successful CodeQL job.
+This excludes reports from older runs cancelled while the new run was queued.
+The workflow reuses both clean analyses only if the scanned commit and
 the merge have identical Git trees and the same two parents in the same order.
 The run summary identifies the PR, scanned commit and original workflow run.
 Missing or inconsistent records, direct pushes, manual runs and scheduled scans
