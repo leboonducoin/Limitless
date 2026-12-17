@@ -1,6 +1,6 @@
 # Installation
 
-**macOS 14+ · Intel & Apple Silicon**
+**Limitless 1.2.1 · macOS 14+ · Intel & Apple Silicon**
 
 1. Download the app from [GitHub Releases](https://github.com/leboonducoin/Limitless/releases).
 2. Unzip it, drag **Limitless.app** to **Applications** and open it.
