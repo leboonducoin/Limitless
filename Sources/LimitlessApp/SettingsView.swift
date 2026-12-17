@@ -140,7 +140,26 @@ struct SettingsView: View {
                 }
                 Divider()
                 Text("Network").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-                DisclosureGroup("iPhone hotspot", isExpanded: hotspotExpanded.projectedValue) {
+                Button {
+                    hotspotExpanded.wrappedValue.toggle()
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(
+                            systemName: hotspotExpanded.wrappedValue
+                                ? "chevron.down" : "chevron.right"
+                        )
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 12)
+                        .accessibilityHidden(true)
+                        Text("iPhone hotspot")
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 22, alignment: .leading)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityValue(hotspotExpanded.wrappedValue ? "Expanded" : "Collapsed")
+                if hotspotExpanded.wrappedValue {
                     VStack(alignment: .leading, spacing: 8) {
                         Toggle(
                             "Join if the network drops",
@@ -182,7 +201,6 @@ struct SettingsView: View {
                                 .disabled(model.isPreview || model.hotspotChanging)
                         }
                     }
-                    .padding(.top, 6)
                     .onDisappear { hotspotPassword.wrappedValue = "" }
                 }
                 Divider()

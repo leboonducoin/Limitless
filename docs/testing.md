@@ -54,6 +54,11 @@ minute-only display shows `00h` above the minutes with its orange mark. Check th
 when Automatic updates changes or an Update button appears. Keyboard input must follow the Mac's
 layout and locale.
 
+In Network, click the **iPhone hotspot** text to expand, then the chevron to collapse.
+Repeat using the empty part of the row and Space with keyboard focus. Verify one change
+per activation, one accessible button with its expanded state, and an empty password
+field after collapsing and reopening. Use dummy text in the preview.
+
 ## Test the installed app
 
 Use a real installation, not the preview. Record the app version, Mac model,

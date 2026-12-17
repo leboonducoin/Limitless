@@ -17,6 +17,8 @@ separate preferences window. Content sets the height; long lists scroll.
 - The full **Options** row toggles a scroll area up to 250 points high. The session controls
   stay above it, and closing the panel collapses Options. Group controls under Session, Power,
   Closed lid, Network, Terminal & agents, Administration and App.
+- In Network, the chevron, title and empty space form one **iPhone hotspot** button.
+  It announces the expanded state. Collapsing the row clears the password field.
 - Small circular + button to the right of Stop for owned manual sessions. Each click adds
   15 minutes to a timer or date; rapid clicks accumulate without disabling the button.
   No extension for unlimited/process sessions. Stop discards queued additions.
