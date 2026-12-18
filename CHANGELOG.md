@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.2 — 2026-12-18
+
+- Fix the small Protection Override icon reappearing after unlocking your Mac on macOS 27.3 or later. Leave Limitless running with **Options → Administration → Hide Protection Override icon** enabled. You no longer need to toggle the switch after unlocking.
+- Keep the switch on during the refresh and preserve the original settings for restoration. Limitless leaves changes made outside the app alone.
+
 ## 1.2.1 — 2026-12-17
 
 - On macOS 27.3 or later, use **Options → Administration → Hide Protection Override icon** to hide the System & App Protection Override Live Activity and its smaller menu bar icon. This hides the warning when apps control your Mac. App permissions and other Live Activities stay unchanged. Turn the switch off to restore the previous setting.

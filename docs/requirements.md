@@ -15,7 +15,8 @@ how to verify them.
 - Optional iPhone hotspot fallback uses an exact protected network, with credentials in Keychain.
 - On macOS 27.3+, allow an explicit, reversible choice to hide the Protection Override
   Live Activity and fallback menu bar icon for this account. Keep app permissions,
-  other Live Activities and unrelated menu bar items intact.
+  other Live Activities and unrelated menu bar items intact. While running, refresh
+  the icon after unlock only if the user’s choice still matches the saved settings.
 - A Command-click starts the configured favorite when idle or only AI tasks are active,
   and extends the app's current timer by 15 minutes.
   The menu bar offers remaining time by default, end time, and icon only at the same width.
