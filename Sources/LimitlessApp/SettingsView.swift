@@ -358,9 +358,7 @@ struct SettingsView: View {
         Toggle(
             "Hide Protection Override icon",
             isOn: Binding(
-                get: {
-                    model.indicatorBusy ? !model.canRestoreIndicator : model.canRestoreIndicator
-                },
+                get: { model.indicatorEnabled },
                 set: { hide in
                     if hide {
                         confirmingIndicator.wrappedValue = true
@@ -380,7 +378,7 @@ struct SettingsView: View {
             }
         } message: {
             Text(
-                "You’ll lose the menu bar warning when apps control this Mac, even after quitting Limitless. This changes two undocumented display settings for your account. App permissions stay the same. Restore the indicator here at any time."
+                "You’ll lose the menu bar warning when apps control this Mac. App permissions stay the same. The two undocumented display settings persist after you quit. Keep Limitless running to refresh the icon after unlocking. Turn this switch off to restore the warning."
             )
         }
         .alert(

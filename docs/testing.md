@@ -72,7 +72,13 @@ Protection Override Live Activity and another Live Activity. In **Options → Ad
 cancel hiding and verify nothing changes. Then confirm, granting access only to
 Control Center’s Preferences folder if requested. Check that the warning and
 small icon disappear while other items and permissions remain intact. Record
-whether a new login is needed. Relaunch Limitless and turn off the switch to restore the indicator.
+whether a new login is needed. With Limitless running, lock and unlock the Mac
+without toggling the switch. Try a short lock with the display still awake and
+a second lock long enough for display sleep. Check visually that the small icon
+disappears again, the switch stays on, and no new permission prompt opens.
+Saved preferences alone cannot establish visibility. Turn the switch off and
+repeat the lock cycle to check that the warning remains visible.
+Re-enable hiding, relaunch Limitless and turn off the switch to restore the indicator.
 Repeat with a pre-existing hidden item, an unrelated menu bar edit, a denied
 folder selection and an uninstall. Check that updates preserve the choice and
 uninstall restores only owned changes. The automated tests use isolated fixtures.

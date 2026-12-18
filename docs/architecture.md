@@ -92,9 +92,19 @@ read and write. Restore and uninstall re-read the lists, preserve unrelated edit
 and undo only settings still matching Limitless’s changes. Updates keep the recovery
 record. Failed recovery can be retried before uninstall completes.
 
+macOS can show the small icon again after unlocking even when both preferences
+still say it is hidden. While the app is running, AppKit's protected-data
+availability callback schedules a single refresh after a short delay. This
+signal can accompany an unlock without a display wake. It is not a guarantee
+that a lock or unlock occurred. The refresh requires a completed change owned
+by Limitless and both preferences still set to hidden. It briefly allows the
+menu item and restores the original hidden list after checking for concurrent
+edits. It never rewrites Live Activity authorization or the restoration record
+and never opens a folder chooser.
+
 The app verifies saved preferences. Only visual inspection can confirm what the
-menu bar displays. Signing out and back in may be necessary. macOS can ignore or
-reset these settings, in which case Limitless leaves them alone.
+menu bar displays. macOS can ignore or reset these settings. Limitless leaves
+external changes alone.
 
 ## Trust and files
 

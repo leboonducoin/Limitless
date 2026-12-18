@@ -17,7 +17,7 @@ Original soundtrack: [MP3 & WAV](assets/music/)
 
 ## Install
 
-**[Limitless 1.2.1](CHANGELOG.md) · Intel & Apple Silicon · macOS 14 or later**
+**[Limitless 1.2.2](CHANGELOG.md) · Intel & Apple Silicon · macOS 14 or later**
 
 [GitHub Releases](https://github.com/leboonducoin/Limitless/releases) is the only
 download location.
@@ -49,7 +49,9 @@ asks macOS to hide the System & App Protection Override Live Activity and its
 smaller menu bar icon. **You lose the warning when apps control your Mac.**
 Permissions and other Live Activities stay unchanged. If prompted, allow access
 to the Control Center **Preferences** folder. Turn the switch off to restore your
-previous setting. Changes can take a few seconds. These [undocumented
+previous setting. If the icon reappears when you unlock your Mac, Limitless
+refreshes the setting automatically while running. This can take a few seconds.
+These [undocumented
 settings](docs/architecture.md#protection-override-indicator) may stop working
 after a macOS update.
 
