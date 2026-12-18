@@ -30,7 +30,9 @@ import UserNotifications
 
     private(set) var status: ServiceStatus?
     private(set) var busy = false
-    private(set) var indicatorBusy = false
+    private var indicatorTarget: Bool?
+    var indicatorBusy: Bool { indicatorTarget != nil }
+    var indicatorEnabled: Bool { indicatorTarget ?? canRestoreIndicator }
     private(set) var canRestoreIndicator: Bool
     var indicatorMessage: String?
     private(set) var extendingSession = false
@@ -1319,13 +1321,24 @@ import UserNotifications
 
     func changeIndicator(restoring: Bool) async {
         guard canChangeIndicator, restoring == canRestoreIndicator else { return }
-        indicatorBusy = true
+        indicatorTarget = !restoring
         indicatorMessage = nil
-        defer { indicatorBusy = false }
+        defer { indicatorTarget = nil }
         do {
             try await applyIndicatorChange(restoring: restoring)
         } catch CocoaError.userCancelled {
             return
+        } catch {
+            indicatorMessage = error.localizedDescription
+        }
+    }
+
+    func refreshIndicatorAfterUnlock() async {
+        guard canChangeIndicator, canRestoreIndicator, !removalInProgress else { return }
+        indicatorTarget = true
+        defer { indicatorTarget = nil }
+        do {
+            try await ProtectionIndicator(preferences: preferences).refreshAfterUnlock()
         } catch {
             indicatorMessage = error.localizedDescription
         }

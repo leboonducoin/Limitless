@@ -178,6 +178,58 @@ import Testing
     #expect(f.values[.activity] == [f.agent: 1] as NSDictionary)
 }
 
+@MainActor @Test func unlockRefreshesTheOwnedIconWithoutReplacingItsBackup() async throws {
+    let f = IndicatorFixture()
+    defer { f.cleanUp() }
+    let other: [Any] = [["bundle": ["_0": "other"]], ["isAllowed": true, "custom": 9]]
+    try f.setList(other)
+    try await f.indicator.hide()
+    let saved = f.preferences.data(forKey: ProtectionIndicator.backupKey)
+    let hidden = f.values[.icon]
+    var visible = true
+    var refresh = f.indicator
+    f.writes = []
+    refresh.write = { key, value in
+        let changed = value != f.values[key]
+        f.values[key] = value
+        f.writes.append(key)
+        if changed, key == .icon {
+            let record = try #require(f.list().last as? [String: Any])
+            visible = try #require(record["isAllowed"] as? Bool)
+        }
+    }
+    try await refresh.refreshAfterUnlock()
+    #expect(!visible)
+    #expect(f.values[.icon] == hidden)
+    #expect(f.writes == [.icon, .icon])
+    #expect(f.preferences.data(forKey: ProtectionIndicator.backupKey) == saved)
+    try await f.indicator.restore()
+    #expect(try f.list() as NSArray == other as NSArray)
+    #expect(!f.hasBackup)
+}
+
+@MainActor @Test func unlockSkipsUnownedOrExternallyChangedSettings() async throws {
+    let f = IndicatorFixture()
+    defer { f.cleanUp() }
+    try f.setList([f.key, ["isAllowed": false]])
+    try await f.indicator.refreshAfterUnlock()
+    #expect(f.writes.isEmpty)
+    try await f.indicator.hide()
+    f.writes = []
+    try await f.indicator.refreshAfterUnlock()
+    #expect(f.writes.isEmpty)
+    try await f.indicator.restore()
+    try f.setList([f.key, ["isAllowed": true]])
+    try await f.indicator.hide()
+    f.writes = []
+    try f.setList([f.key, ["isAllowed": true]])
+    try await f.indicator.refreshAfterUnlock()
+    try f.setList([f.key, ["isAllowed": false]])
+    f.values[.activity] = [f.agent: 1] as NSDictionary
+    try await f.indicator.refreshAfterUnlock()
+    #expect(f.writes.isEmpty && f.hasBackup)
+}
+
 @Test func indicatorChecksDiskIndependentlyOfCachedPreferences() throws {
     let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     defer { try? FileManager.default.removeItem(at: file) }

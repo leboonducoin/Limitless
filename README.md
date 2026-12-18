@@ -49,7 +49,8 @@ asks macOS to hide the System & App Protection Override Live Activity and its
 smaller menu bar icon. **You lose the warning when apps control your Mac.**
 Permissions and other Live Activities stay unchanged. If prompted, allow access
 to the Control Center **Preferences** folder. Turn the switch off to restore your
-previous setting. Changes can take a few seconds. These [undocumented
+previous setting. Keep Limitless running to refresh the icon after unlocking
+your Mac. Changes can take a few seconds. These [undocumented
 settings](docs/architecture.md#protection-override-indicator) may stop working
 after a macOS update.
 

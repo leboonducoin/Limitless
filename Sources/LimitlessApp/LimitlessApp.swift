@@ -84,6 +84,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSM
     let model: AppModel
     private var terminating = false
     private var statusItem: NSStatusItem?
+    private var pendingIndicatorRefresh: Task<Void, Never>?
     private var lastPresentation: PowerPresentation?
     private var lastMenuBarTime: MenuBarTime?
     #if DEBUG
@@ -263,6 +264,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSM
             }
         }
     #endif
+
+    func applicationProtectedDataDidBecomeAvailable(_ notification: Notification) {
+        guard model.canRestoreIndicator, model.canChangeIndicator else { return }
+        pendingIndicatorRefresh?.cancel()
+        pendingIndicatorRefresh = Task { [weak self] in
+            do { try await Task.sleep(for: .seconds(1)) } catch { return }
+            guard let self, NSApp.isProtectedDataAvailable else { return }
+            pendingIndicatorRefresh = nil
+            await model.refreshIndicatorAfterUnlock()
+        }
+    }
 
     func applicationDidResignActive(_ notification: Notification) {
         if NSEvent.pressedMouseButtons & 1 != 0,

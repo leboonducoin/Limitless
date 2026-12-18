@@ -192,6 +192,20 @@ import AppKit
         }
     }
 
+    func refreshAfterUnlock() async throws {
+        guard let data = preferences.data(forKey: Self.backupKey),
+            let backup = try? PropertyListDecoder().decode(Backup.self, from: data),
+            backup.icon == .absent || backup.icon == .allowed,
+            let activity = try activities()?[Self.agent] as? NSNumber, activity == 0
+        else { return }
+        let list = try IconList(read(.icon))
+        guard list.allowed == false else { return }
+        let shown = try list.updating(true)
+        try await replace(.icon, list.data, with: shown)
+        try? await Task.sleep(for: .milliseconds(300))
+        try await replace(.icon, shown, with: list.data)
+    }
+
     func restore() async throws {
         guard let data = preferences.data(forKey: Self.backupKey),
             let backup = try? PropertyListDecoder().decode(Backup.self, from: data)

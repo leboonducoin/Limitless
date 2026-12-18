@@ -358,9 +358,7 @@ struct SettingsView: View {
         Toggle(
             "Hide Protection Override icon",
             isOn: Binding(
-                get: {
-                    model.indicatorBusy ? !model.canRestoreIndicator : model.canRestoreIndicator
-                },
+                get: { model.indicatorEnabled },
                 set: { hide in
                     if hide {
                         confirmingIndicator.wrappedValue = true
